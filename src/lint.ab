@@ -1,0 +1,88 @@
+import { env_var_get } from "std/env"
+import { file_exists, dir_exists, file_read, dir_create } from "std/fs"
+import { split_lines, starts_with, slice, trim } from "std/text"
+
+fun input(name: Text): Text {
+    return trust env_var_get(name)
+}
+
+fun without_v(version: Text): Text {
+    if starts_with(version, "v") {
+        return slice(version, 1)
+    }
+    return version
+}
+
+/// Returns the version asked for, else the `ablint` line of `.tool-versions` in `dir`, else latest.
+fun wanted_version(dir: Text): Text? {
+    let version = without_v(input("ABLINT_ACTION_VERSION"))
+    if version == "" and file_exists("{dir}/.tool-versions") {
+        for line in split_lines(file_read("{dir}/.tool-versions")?) {
+            if starts_with(line, "ablint ") {
+                version = trim(slice(line, 7))
+            }
+        }
+    }
+    if version == "" or version == "latest" {
+        version = without_v($ gh api repos/chaotic-ground/ablint/releases/latest --jq .tag_name $?)
+    }
+    return version
+}
+
+/// Names the release archive for this runner's system and architecture.
+fun target(): Text? {
+    const platform = input("RUNNER_OS") + "/" + input("RUNNER_ARCH")
+    if {
+        platform == "Linux/X64" {
+            return "x86_64-unknown-linux-gnu"
+        }
+        platform == "Linux/ARM64" {
+            return "aarch64-unknown-linux-gnu"
+        }
+        platform == "macOS/X64" {
+            return "x86_64-apple-darwin"
+        }
+        platform == "macOS/ARM64" {
+            return "aarch64-apple-darwin"
+        }
+        else {
+            echo("::error::ablint has no release for {platform}")
+            fail 1
+        }
+    }
+}
+
+/// Downloads ablint into the runner's tool cache, unless it is there, and returns its path.
+fun install(version: Text): Text? {
+    const triple = target()?
+    const bin = input("RUNNER_TOOL_CACHE") + "/ablint/{version}/{triple}"
+    if not file_exists("{bin}/ablint") {
+        if not dir_exists(bin) {
+            dir_create(bin)?
+        }
+        const url = "https://github.com/chaotic-ground/ablint/releases/download/v{version}/ablint-{triple}.tar.gz"
+        $ curl -sSfL --retry 3 "{url}" | tar xz -C "{bin}" $?
+    }
+    return "{bin}/ablint"
+}
+
+/// Returns the lines of the `paths` input that are not blank.
+fun wanted_paths(): [Text] {
+    let paths = [Text]
+    for line in split_lines(input("ABLINT_ACTION_PATHS")) {
+        const path = trim(line)
+        if path != "" {
+            paths += [path]
+        }
+    }
+    return paths
+}
+
+/// Runs ablint in the working directory, failing with its exit code.
+pub fun lint(): Null? {
+    const dir = input("ABLINT_ACTION_WORKING_DIRECTORY")
+    const ablint = install(wanted_version(dir)?)?
+    const paths = wanted_paths()
+    $ "{ablint}" --version $?
+    $ cd "{dir}" && "{ablint}" -- "{paths}" $?
+}

@@ -1,0 +1,6 @@
+let greeting = "hello"
+
+main {
+    greeting = "bye"
+    echo(greeting)
+}

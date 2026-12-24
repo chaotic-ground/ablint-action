@@ -65,10 +65,11 @@ jobs:
         with:
           paths: |
             *.md
-            LICENSE
+            LICENSE*
             .tf/*
             .github/*
             updatecli/*
             .??*
             pyproject.toml
             uv.lock
+            tests/*
