@@ -1,0 +1,70 @@
+---
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+# Cancel superseded runs; pushes to main are left to finish, keeping a result per merged commit.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
+
+jobs:
+  # Lints this action's own source.
+  latest:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/
+        with:
+          ablint-version: latest
+          paths: src
+
+  # tests/clean names 0.1.0 in .tool-versions.
+  pinned:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/
+        with:
+          working-directory: tests/clean
+      - run: test -x "$RUNNER_TOOL_CACHE/ablint/0.1.0/x86_64-unknown-linux-gnu/ablint"
+
+  # The first step passes on the clean file alone, so the second can only fail on the finding.
+  findings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/
+        with:
+          ablint-version: v0.1.0
+          paths: |
+            clean.ab
+            ../clean
+          working-directory: tests/findings
+      - id: findings
+        continue-on-error: true
+        uses: $/
+        with:
+          ablint-version: v0.1.0
+          working-directory: tests/findings
+      - env:
+          OUTCOME: ${{ steps.findings.outcome }}
+        run: test "$OUTCOME" = failure

@@ -2,10 +2,15 @@ module "repo" {
   source = "git::https://github.com/chaotic-ground/terraform-github-chaotic-repository?ref=v1.0.1"
 
   name        = "ablint-action"
-  description = ""
+  description = "GitHub Action that runs ablint, a linter for Amber"
   required_checks = [
     "actionlint",
+    "findings",
+    "latest (macos-latest)",
+    "latest (ubuntu-24.04-arm)",
+    "latest (ubuntu-latest)",
     "no-long-comments",
+    "pinned",
     "repository-only",
     "rumdl",
     "semantic-pull-request",

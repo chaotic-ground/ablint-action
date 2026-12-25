@@ -1,0 +1,49 @@
+---
+name: ablint
+description: Lint Amber code with ablint.
+author: chaotic-ground
+branding:
+  icon: check-circle
+  color: orange
+
+inputs:
+  ablint-version:
+    description: >-
+      Version to run, such as `0.1.0`, or `latest`. Empty reads the `ablint` line of
+      `.tool-versions` in `working-directory`, else runs the latest release.
+    required: false
+    default: ""
+  paths:
+    description: >-
+      Files and directories to lint, one per line, relative to `working-directory`. Empty lints every
+      `.ab` file there that git does not ignore.
+    required: false
+    default: ""
+  working-directory:
+    description: The directory to run in, where `.tool-versions` and `ablint.toml` are looked up.
+    required: false
+    default: .
+  github-token:
+    description: Token for looking up the latest release.
+    required: false
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    # The logic is src/lint.ab. The cache key is the text below, which stays the same when src/lint.ab
+    # changes, so no cache. Only an empty string turns it off: "false" counts as true there.
+    - uses: lens0021/amber-script-action@1dc8818d66d1056338568b9207a02175b2d9212f  # v2.3.0
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        ABLINT_ACTION_PATHS: ${{ inputs.paths }}
+        ABLINT_ACTION_VERSION: ${{ inputs.ablint-version }}
+        ABLINT_ACTION_WORKING_DIRECTORY: ${{ inputs.working-directory }}
+      with:
+        amber-version: 0.6.0-alpha
+        enable-cache: ""
+        script: |
+          import { lint } from "${{ github.action_path }}/src/lint.ab"
+          lint() failed {
+              exit(status())
+          }
