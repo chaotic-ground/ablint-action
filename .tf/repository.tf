@@ -6,7 +6,6 @@ module "repo" {
   required_checks = [
     "actionlint",
     "findings",
-    "latest (macos-latest)",
     "latest (ubuntu-24.04-arm)",
     "latest (ubuntu-latest)",
     "no-long-comments",
