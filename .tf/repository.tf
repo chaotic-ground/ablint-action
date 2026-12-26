@@ -30,3 +30,7 @@ import {
   id       = "ablint-action"
   to       = module.repo.github_repository_vulnerability_alerts.this[each.value]
 }
+import {
+  id = "ablint-action:30527340"
+  to = module.repo.github_repository_ruleset.default
+}
