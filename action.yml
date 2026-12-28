@@ -40,7 +40,7 @@ runs:
         ABLINT_ACTION_VERSION: ${{ inputs.ablint-version }}
         ABLINT_ACTION_WORKING_DIRECTORY: ${{ inputs.working-directory }}
       with:
-        amber-version: 0.6.0-alpha
+        amber-version: 0.3.0-alpha
         enable-cache: ""
         script: |
           import { lint } from "${{ github.action_path }}/src/lint.ab"
